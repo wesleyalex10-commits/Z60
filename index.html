@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Simulador RACK ECO Z60 - Mobile</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 10px; }
+  label { display: block; margin: 8px 0; }
+  select, input { width: 100%; padding: 8px; font-size: 16px; margin-top: 4px; }
+  button { width: 100%; padding: 12px; font-size: 16px; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+  th, td { border: 1px solid #ddd; padding: 6px; text-align: center; }
+  th { background: #f4f4f4; }
+  h2, h3 { margin-top: 20px; }
+</style>
+</head>
+<body>
+<h2>Simulador RACK ECO Z60</h2>
+
+<label>Tipo de módulo:
+<select id="moduleType">
+<option value="2">Individual</option>
+<option value="1">Seguinte</option>
+</select>
+</label>
+
+<label>Altura (m):
+<select id="altura">
+<option value="2000">2.00</option><option value="2500">2.50</option><option value="3000">3.00</option>
+<option value="3500">3.50</option><option value="4000">4.00</option><option value="4500">4.50</option><option value="5000">5.00</option>
+</select>
+</label>
+
+<label>Comprimento (m):
+<select id="comprimento">
+<option value="1500">1.50</option><option value="1750">1.75</option><option value="2000">2.00</option>
+<option value="2250">2.25</option><option value="2500">2.50</option><option value="2750">2.75</option>
+</select>
+</label>
+
+<label>Largura (m):
+<select id="largura">
+<option value="400">0.40</option><option value="500">0.50</option><option value="600">0.60</option>
+<option value="800">0.80</option><option value="1000">1.00</option><option value="1200">1.20</option>
+</select>
+</label>
+
+<p><strong>Capacidade por nível:</strong> <span id="capacidadeNivelInfo">--</span> kg</p>
+
+<label>Quantidade de níveis:
+<input id="qtdNiveis" type="number" min="3" value="3"/>
+</label>
+
+<label>Quantidade de módulos:
+<input id="qtdModulos" type="number" min="1" value="1"/>
+</label>
+
+<button id="addBtn" type="button">Adicionar ao orçamento</button>
+
+<h3>Itens adicionados:</h3>
+<table id="orcamentoTable">
+<thead>
+<tr>
+<th>Tipo</th><th>Altura</th><th>Comp.</th><th>Largura</th><th>Níveis</th><th>Qtd</th><th>Preço Unit. (€)</th><th>Total (€)</th><th></th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<h3>Totais:</h3>
+<p><strong>Subtotal:</strong> € <span id="totalPreco">0.00</span></p>
+<p><strong>IVA (23%):</strong> € <span id="totalIVA">0.00</span></p>
+<p><strong>Total com IVA:</strong> € <span id="totalComIVA">0.00</span></p>
+
+<script>
+const capNivel = {"1500":475,"1750":450,"2000":400,"2250":375,"2500":325,"2750":300};
+
+function atualizarCapacidadePorNivel() {
+  const comp = document.getElementById('comprimento').value;
+  document.getElementById('capacidadeNivelInfo').innerText = capNivel[comp] || 0;
+}
+
+document.getElementById('comprimento').addEventListener('change', atualizarCapacidadePorNivel);
+window.addEventListener('load', atualizarCapacidadePorNivel);
+
+const bast = {"2000":{"400":24.54,"500":24.85,"600":25.07,"800":25.52,"1000":25.95,"1200":26.4},"2500":{"400":29.82,"500":30.24,"600":30.58,"800":31.24,"1000":31.91,"1200":32.57},"3000":{"400":35.63,"500":36.12,"600":36.44,"800":37.08,"1000":37.77,"1200":40.84},"3500":{"400":39.55,"500":40.03,"600":40.35,"800":41.02,"1000":41.68,"1200":44.76},"4000":{"400":45.38,"500":45.89,"600":46.22,"800":46.89,"1000":47.54,"1200":50.95},"4500":{"400":49.83,"500":50.28,"600":50.51,"800":50.95,"1000":51.4,"1200":55.15},"5000":{"400":55.13,"500":55.68,"600":56.03,"800":56.67,"1000":57.36,"1200":61.09}};
+
+const niv = {"1500":{"400":31.42,"500":34.0,"600":36.47,"800":41.4,"1000":46.32,"1200":51.24},"1750":{"400":34.31,"500":37.22,"600":40.01,"800":45.61,"1000":51.2,"1200":56.75},"2000":{"400":37.16,"500":40.41,"600":43.55,"800":49.8,"1000":56.06,"1200":62.32},"2250":{"400":42.17,"500":45.91,"600":49.55,"800":56.82,"1000":54.11,"1200":71.37},"2500":{"400":44.79,"500":48.87,"600":52.85,"800":60.78,"1000":68.72,"1200":76.66},"2750":{"400":52.02,"500":56.59,"600":61.07,"800":70.01,"1000":78.97,"1200":87.91}};
+
+let totalPreco = 0;
+
+function atualizarTotais() {
+  const iva = totalPreco * 0.23;
+  const totalComIva = totalPreco + iva;
+  document.getElementById('totalPreco').innerText = totalPreco.toFixed(2);
+  document.getElementById('totalIVA').innerText = iva.toFixed(2);
+  document.getElementById('totalComIVA').innerText = totalComIva.toFixed(2);
+}
+
+function addToList() {
+  const mod = parseInt(document.getElementById('moduleType').value);
+  const tipoMod = mod === 2 ? "Individual" : "Seguinte";
+  const alt = document.getElementById('altura').value;
+  const comp = document.getElementById('comprimento').value;
+  const larg = document.getElementById('largura').value;
+  const niveis = parseFloat(document.getElementById('qtdNiveis').value);
+  const qtd = parseFloat(document.getElementById('qtdModulos').value);
+
+  const precoB = (bast[alt] && bast[alt][larg]) || 0;
+  const precoN = (niv[comp] && niv[comp][larg]) || 0;
+  const precoUnit = (mod * precoB) + (niveis * precoN);
+  const precoTotalItem = precoUnit * qtd;
+
+  totalPreco += precoTotalItem;
+
+  const table = document.getElementById("orcamentoTable").getElementsByTagName('tbody')[0];
+  const newRow = table.insertRow();
+  newRow.innerHTML = "<td>"+tipoMod+"</td><td>"+(alt/1000).toFixed(2)+"</td><td>"+(comp/1000).toFixed(2)+"</td><td>"+(larg/1000).toFixed(2)+"</td><td>"+niveis+"</td><td>"+qtd+"</td><td>"+precoUnit.toFixed(2)+"</td><td>"+precoTotalItem.toFixed(2)+"</td><td><button class='removeBtn'>x</button></td>";
+
+  newRow.querySelector(".removeBtn").addEventListener("click", function(){
+    table.removeChild(newRow);
+    totalPreco -= precoTotalItem;
+    atualizarTotais();
+  });
+
+  atualizarTotais();
+}
+
+document.getElementById("addBtn").addEventListener("click", addToList);
+</script>
+</body>
+</html>
